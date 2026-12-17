@@ -26,7 +26,10 @@ router.route('/').get(async (req, res) => {
 router.route('/').post(async (req, res) => {
   try {
     const { name, prompt, photo } = req.body;
-    const photoUrl = await cloudinary.uploader.upload(photo);
+    const photoUrl = await cloudinary.uploader.upload(photo, {
+      resource_type: 'image',
+      format: 'png',
+    });
 
     const newPost = await Post.create({
       name,
@@ -36,6 +39,7 @@ router.route('/').post(async (req, res) => {
 
     res.status(200).json({ success: true, data: newPost });
   } catch (err) {
+    console.error('Unable to create post:', err);
     res.status(500).json({ success: false, message: 'Unable to create a post, please try again' });
   }
 });
