@@ -1,5 +1,6 @@
 import express from 'express';
 import * as dotenv from 'dotenv';
+import https from 'https';
 
 dotenv.config();
 
@@ -17,6 +18,35 @@ const getAzureConfig = () => {
 
   return { endpoint, deployment, apiKey, apiVersion };
 };
+
+const postJson = (url, headers, body) => new Promise((resolve, reject) => {
+  const request = https.request(url, {
+    method: 'POST',
+    headers,
+  }, (response) => {
+    let responseText = '';
+
+    response.setEncoding('utf8');
+    response.on('data', (chunk) => {
+      responseText += chunk;
+    });
+    response.on('end', () => {
+      try {
+        resolve({
+          ok: response.statusCode >= 200 && response.statusCode < 300,
+          statusCode: response.statusCode,
+          body: JSON.parse(responseText),
+        });
+      } catch (error) {
+        reject(new Error(`Azure OpenAI returned invalid JSON: ${error.message}`));
+      }
+    });
+  });
+
+  request.on('error', reject);
+  request.write(JSON.stringify(body));
+  request.end();
+});
 
 const extractSvg = (content) => {
   const withoutCodeFence = content
@@ -46,29 +76,25 @@ router.route('/').post(async (req, res) => {
 
     const { endpoint, deployment, apiKey, apiVersion } = getAzureConfig();
     const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${encodeURIComponent(deployment)}/chat/completions?api-version=${encodeURIComponent(apiVersion)}`;
-    const aiResponse = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an SVG artist. Output only one complete 1024x1024 SVG document. Use vector shapes, gradients, and text when useful. Do not use external resources, scripts, foreignObject, Markdown, or code fences.',
-          },
-          {
-            role: 'user',
-            content: `Create SVG artwork for this prompt: ${prompt}`,
-          },
-        ],
-        temperature: 0.2,
-        max_tokens: 4000,
-      }),
+    const aiResponse = await postJson(url, {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+    }, {
+      messages: [
+        {
+          role: 'system',
+          content: 'You are an SVG artist. Output only one complete 1024x1024 SVG document. Use vector shapes, gradients, and text when useful. Do not use external resources, scripts, foreignObject, Markdown, or code fences.',
+        },
+        {
+          role: 'user',
+          content: `Create SVG artwork for this prompt: ${prompt}`,
+        },
+      ],
+      temperature: 0.2,
+      max_tokens: 4000,
     });
 
-    const responseBody = await aiResponse.json();
+    const responseBody = aiResponse.body;
 
     if (!aiResponse.ok) {
       const message = responseBody?.error?.message || 'Azure OpenAI request failed';
