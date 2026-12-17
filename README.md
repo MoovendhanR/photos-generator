@@ -51,6 +51,11 @@ Start the server
   npm run start
 ```
 
+For Azure OpenAI SVG generation, copy `server/.env.example` to `server/.env` and
+set the Azure variables. The supplied deployment must be a chat-capable model;
+this implementation asks it to produce SVG artwork rather than raster image
+generation.
+
 
 
 

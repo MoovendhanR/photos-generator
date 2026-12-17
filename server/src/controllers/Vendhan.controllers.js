@@ -1,16 +1,36 @@
 import express from 'express';
 import * as dotenv from 'dotenv';
-import { Configuration, OpenAIApi } from 'openai';
 
 dotenv.config();
 
 const router = express.Router();
 
-const configuration = new Configuration({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const getAzureConfig = () => {
+  const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
+  const deployment = process.env.AZURE_OPENAI_DEPLOYMENT_NAME;
+  const apiKey = process.env.AZURE_OPENAI_API_KEY;
+  const apiVersion = process.env.AZURE_OPENAI_VERSION;
 
-const openai = new OpenAIApi(configuration);
+  if (!endpoint || !deployment || !apiKey || !apiVersion) {
+    throw new Error('Azure OpenAI environment variables are not configured');
+  }
+
+  return { endpoint, deployment, apiKey, apiVersion };
+};
+
+const extractSvg = (content) => {
+  const withoutCodeFence = content
+    .replace(/^```(?:svg|xml)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const match = withoutCodeFence.match(/<svg\b[\s\S]*<\/svg>/i);
+
+  if (!match) {
+    throw new Error('Azure OpenAI did not return valid SVG');
+  }
+
+  return match[0];
+};
 
 router.route('/').get((req, res) => {
   res.status(200).json({ message: 'Hello from Vendhan!' });
@@ -20,18 +40,59 @@ router.route('/').post(async (req, res) => {
   try {
     const { prompt } = req.body;
 
-    const aiResponse = await openai.createImage({
-      prompt,
-      n: 1,
-      size: '1024x1024',
-      response_format: 'b64_json',
+    if (!prompt || typeof prompt !== 'string') {
+      return res.status(400).json({ success: false, message: 'A prompt is required' });
+    }
+
+    const { endpoint, deployment, apiKey, apiVersion } = getAzureConfig();
+    const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${encodeURIComponent(deployment)}/chat/completions?api-version=${encodeURIComponent(apiVersion)}`;
+    const aiResponse = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an SVG artist. Output only one complete 1024x1024 SVG document. Use vector shapes, gradients, and text when useful. Do not use external resources, scripts, foreignObject, Markdown, or code fences.',
+          },
+          {
+            role: 'user',
+            content: `Create SVG artwork for this prompt: ${prompt}`,
+          },
+        ],
+        temperature: 0.2,
+        max_tokens: 4000,
+      }),
     });
 
-    const image = aiResponse.data.data[0].b64_json;
-    res.status(200).json({ photo: image });
+    const responseBody = await aiResponse.json();
+
+    if (!aiResponse.ok) {
+      const message = responseBody?.error?.message || 'Azure OpenAI request failed';
+      return res.status(502).json({ success: false, message });
+    }
+
+    const content = responseBody?.choices?.[0]?.message?.content;
+    if (!content) {
+      return res.status(502).json({ success: false, message: 'Azure OpenAI returned no artwork' });
+    }
+
+    const svg = extractSvg(content);
+    const image = Buffer.from(svg).toString('base64');
+
+    return res.status(200).json({
+      photo: image,
+      mimeType: 'image/svg+xml',
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).send(error?.response.data.error.message || 'Something went wrong');
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : 'Something went wrong',
+    });
   }
 });
 

@@ -33,7 +33,11 @@ const CreatePost = () => {
 
          const data = await response.json();
 
-         setForm({...form,photo:`data:image/jpeg;base64,${data.photo}`})
+         if (!response.ok) {
+           throw new Error(data.message || 'Unable to generate an image');
+         }
+
+         setForm({...form,photo:`data:${data.mimeType || 'image/jpeg'};base64,${data.photo}`})
 
       }catch(err){
            alert(err)
