@@ -6,6 +6,8 @@ import FormField from '../components/FormField'
 import Loader from '../components/Loader'
 import {getRandomPrompt} from '../utils/index'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://vendhan-photos-generator.onrender.com';
+
 const CreatePost = () => {
   const navigate = useNavigate();
 
@@ -24,7 +26,7 @@ const CreatePost = () => {
     if(form.prompt){
       try{
          setGeneratingImg(true)
-         const response = await fetch(`https://vendhan-photos-generator.onrender.com/api/v1/vendhan`,{
+         const response = await fetch(`${API_BASE_URL}/api/v1/vendhan`,{
             method: 'POST',
             headers: { 'Content-Type': 'application/json'},
             body: JSON.stringify({prompt: form.prompt}),
@@ -61,7 +63,7 @@ const CreatePost = () => {
     if (form.prompt && form.photo) {
       setLoading(true);
       try {
-        const response = await fetch('https://vendhan-photos-generator.onrender.com/api/v1/post', {
+        const response = await fetch(`${API_BASE_URL}/api/v1/post`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

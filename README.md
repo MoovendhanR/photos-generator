@@ -56,6 +56,9 @@ set the Azure variables. The supplied deployment must be a chat-capable model;
 this implementation asks it to produce SVG artwork rather than raster image
 generation.
 
+The client defaults to the deployed backend. To use another backend, copy
+`client/.env.example` to `client/.env` and set `VITE_API_BASE_URL`.
+
 
 
 

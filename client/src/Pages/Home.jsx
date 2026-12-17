@@ -3,6 +3,8 @@ import Card from '../components/Card'
 import FormField from '../components/FormField'
 import Loader from '../components/Loader'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://vendhan-photos-generator.onrender.com';
+
 const RenderCards = ({ data, title }) => {
   if (data?.length > 0) {
     return (
@@ -26,7 +28,7 @@ const Home = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('https://dalle-arbb.onrender.com/api/v1/post', {
+      const response = await fetch(`${API_BASE_URL}/api/v1/post`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
