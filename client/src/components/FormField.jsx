@@ -9,36 +9,42 @@ const FormField = ({
   handleChange,
   isSurpriseMe,
   handleSurpriseMe,
-}) => (
-  <div>
-    <div className="flex items-center gap-2 mb-2">
-      <label
-        htmlFor={name}
-        className="block text-sm font-medium text-gray-900"
-      >
-        {labelName}
-      </label>
-      {isSurpriseMe && (
-        <button
-          type="button"
-          onClick={handleSurpriseMe}
-          className="font-semibold text-xs bg-[#EcECF1] py-1 px-2 rounded-[5px] text-black"
-        >
-          Surprise me
-        </button>
+  multiline = false,
+}) => {
+  const sharedProps = {
+    id: name,
+    name,
+    placeholder,
+    value,
+    onChange: handleChange,
+    required: true,
+    className:
+      'w-full rounded-2xl border border-white/[0.09] bg-white/[0.035] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-[#d8ff3e]/50 focus:bg-white/[0.055]',
+  };
+
+  return (
+    <div>
+      <div className="mb-2.5 flex items-center justify-between">
+        <label htmlFor={name} className="text-xs font-medium uppercase tracking-[0.14em] text-white/55">
+          {labelName}
+        </label>
+        {isSurpriseMe && (
+          <button
+            type="button"
+            onClick={handleSurpriseMe}
+            className="text-xs font-medium text-[#d8ff3e] transition hover:text-[#e9ff90]"
+          >
+            Surprise me
+          </button>
+        )}
+      </div>
+      {multiline ? (
+        <textarea {...sharedProps} rows={5} />
+      ) : (
+        <input {...sharedProps} type={type} />
       )}
     </div>
-    <input
-      type={type}
-      id={name}
-      name={name}
-      className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-[#6469ff] focus:border-[#6469ff] outline-none block w-full p-3"
-      placeholder={placeholder}
-      value={value}
-      onChange={handleChange}
-      required
-    />
-  </div>
-);
+  );
+};
 
 export default FormField;
